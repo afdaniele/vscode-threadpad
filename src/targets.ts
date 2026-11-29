@@ -111,6 +111,12 @@ export class TargetResolver {
    * The target of a note folder, e.g. one a handoff link points to. Undefined when the folder is not
    * under a notes root in use.
    */
+  /** The transcript file of a Claude Code session, or undefined if it cannot be found. */
+  async transcriptOf(sessionId: string): Promise<string | undefined> {
+    const projectPaths = (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
+    return (await this.sessions.lookup(sessionId, projectPaths))?.file;
+  }
+
   async forNoteDir(noteDir: string): Promise<NoteTarget | undefined> {
     const root = this.allRoots().find((r) => isInside(noteDir, r) && noteDir !== r);
     if (!root) {
@@ -127,7 +133,7 @@ export class TargetResolver {
         unsettled: false
       };
     }
-    if (parts[0] === 'claude' && parts.length === 2) {
+    if (parts[0] === 'claude' && parts.length === 2 && !parts[1].startsWith('.')) {
       const projectPaths = (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
       const info = await this.sessions.lookup(parts[1], projectPaths);
       return {

@@ -77,6 +77,22 @@ copied to the clipboard.
 
 Claude Code's mod API is in early access and may change between releases.
 
+## See the turn of a page
+
+In the note of a Claude Code conversation, **Turn** on a sent page opens that turn of the conversation beside
+it: the message the page was sent as, then Claude's reply (its text, with tool calls summarized by name). On a
+fork it shows the turn the fork branches off from, which is what the fork answers. A handed-off fork's first
+page in its new conversation shows that conversation's first turn. The preview is read from the session
+transcript and is read-only.
+
+The extension finds the message by comparing the page with your prompts in the transcript (pasted text and
+whitespace don't matter, and small edits before sending are fine), and remembers it in the page header
+(`transcript:`), so editing the page later does not lose it. Pages sent with **Send** are found the same way.
+A page you marked sent but never sent as written has no turn to show.
+
+The preview does not scroll the conversation itself: Claude Code's VS Code view offers no way for another
+extension to do that.
+
 ## Where notes are stored
 
 By default in a `.notes` folder in each workspace folder:
@@ -154,8 +170,9 @@ Things to know:
 - Page commands (also as buttons in the view): **Send Draft to the Claude Code Conversation**, **Cancel
   Sending the Draft**, **Mark Page Sent and Start the Next One**, **Undo Mark Sent**,
   **Fork from the Latest Sent Page**, **Split Draft into Forks…**, **Hand Off Fork to a New Conversation**,
-  **Copy Page**, **Delete Page…**, **Go to Previous/Next Turn**, **Go to Previous/Next Sibling Page**,
-  **Go to Current Draft**. They have no default keys; bind them in Keyboard Shortcuts.
+  **Copy Page**, **Show This Turn of the Conversation**, **Delete Page…**, **Go to Previous/Next Turn**,
+  **Go to Previous/Next Sibling Page**, **Go to Current Draft**. They have no default keys; bind them in
+  Keyboard Shortcuts.
 
 ## Development
 

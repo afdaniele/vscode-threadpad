@@ -19,15 +19,19 @@ import {
   forkParent,
   mainTip,
   neighbor,
+  nodeLabel,
   PageTree,
   pageModel,
   planDelete,
   realDescendants,
-  siblingForkParent
+  siblingForkParent,
+  turnSource
 } from './pageTree';
-import { formatLink, pageTitle, parseLink } from './pages';
+import { formatLink, formatTranscriptRef, pageTitle, parseLink, parseTranscriptRef } from './pages';
 import { appendBlock } from './snippets';
 import { NoteTarget, TargetResolver } from './targets';
+import { linkPrompts, Prompt, PromptIndex, readTurn, turnMarkdown } from './transcriptPrompts';
+import { TurnDocuments } from './turnView';
 
 const REFRESH_DELAY_MS = 50;
 const UNSETTLED_RETRY_MS = 3000;
@@ -90,6 +94,8 @@ export class NotesController implements vscode.Disposable {
   private readonly sends = new Map<string, Sending>();
   /** Serializes switching notes and pages and running actions, so they never interleave. */
   private queue: Promise<unknown> = Promise.resolve();
+  /** The person's prompts of each transcript read so far, for linking sent pages to their messages. */
+  private readonly prompts = new PromptIndex();
   private readonly disposables: vscode.Disposable[] = [];
 
   constructor(
@@ -98,7 +104,8 @@ export class NotesController implements vscode.Disposable {
     private readonly view: NotesViewProvider,
     private readonly handoffs: HandoffRegistry,
     /** Claude Code's config directory, which holds the outbox the Claude Code mod reads. */
-    private readonly claudeConfigDir: () => string
+    private readonly claudeConfigDir: () => string,
+    private readonly turns: TurnDocuments
   ) {
     this.disposables.push(
       vscode.window.tabGroups.onDidChangeTabs(() => this.scheduleRefresh()),
@@ -406,6 +413,7 @@ export class NotesController implements vscode.Disposable {
     }
     const base = pageModel(tree, pageId, {
       unlocked: this.unlockedPage === `${note.dir}#${pageId}`,
+      conversation: target.kind === 'claude',
       preferredChild: this.preferredChild.get(`${note.dir}#${pageId}`)
     })!;
     const page = node.page;
@@ -579,6 +587,8 @@ export class NotesController implements vscode.Disposable {
         return;
       case 'delete':
         return this.deletePage(cur, tree);
+      case 'showTurn':
+        return this.showTurn(cur, tree, page.id);
       case 'land':
         return this.land(cur, arg);
       case 'openLink':
@@ -706,6 +716,85 @@ export class NotesController implements vscode.Disposable {
     if (this.current?.note.dir === noteDir) {
       await this.pushModel();
     }
+  }
+
+  /**
+   * Shows the conversation turn of page `id` beside the conversation: the message the page was sent as and
+   * Claude's reply, or, for a fork, the turn it branches off from. Read from the session transcript.
+   */
+  private async showTurn(cur: Current, tree: PageTree, id: string): Promise<void> {
+    const { target, note } = cur;
+    if (target.kind !== 'claude') {
+      return info(
+        target.kind === 'claude-pending'
+          ? 'This conversation is not identified yet. Its turns can be shown once it has a title.'
+          : 'Turns can be shown for the notes of Claude Code conversations.'
+      );
+    }
+    const source = turnSource(tree, id);
+    if (!source) {
+      return info('No turn to show: this page was not sent, and it does not branch off a sent page.');
+    }
+    const sessionId = path.basename(note.dir);
+    const transcript = await this.resolver.transcriptOf(sessionId);
+    if (!transcript) {
+      return info('The transcript of this conversation was not found.');
+    }
+    const prompts = await this.prompts.prompts(transcript);
+    const links = await this.linkSentPages(note, tree, sessionId, prompts);
+    const index = prompts.findIndex((p) => p.uuid === links.get(source.page.id));
+    if (index < 0) {
+      return info(
+        source.page.id === id
+          ? 'This page was not found among the messages of the conversation. Was it sent as written?'
+          : 'The page this fork branches off was not found among the messages of the conversation.'
+      );
+    }
+    const turn = await readTurn(transcript, prompts[index], prompts[index + 1]?.offset);
+    const label = nodeLabel(tree, source);
+    const heading =
+      source.page.id === id
+        ? `${label}: ${pageTitle(source.page, 60) || 'sent page'}`
+        : `${label}, where “${pageTitle(tree.nodes.get(id)!.page, 60) || 'the fork'}” branches off`;
+    const when = turn.prompt.timestamp ? `, sent ${new Date(turn.prompt.timestamp).toLocaleString()}` : '';
+    const detail = `${target.title}${when}. From the conversation transcript; read-only.`;
+    await this.turns.show(`${sessionId}/${turn.prompt.uuid}`, label, turnMarkdown(turn, heading, detail));
+  }
+
+  /**
+   * Links the sent pages of a conversation note to the user messages of its transcript (header
+   * `transcript`), and returns every page's link: page id -> message uuid. Links once made are kept.
+   */
+  private async linkSentPages(
+    note: PageNote,
+    tree: PageTree,
+    sessionId: string,
+    prompts: Prompt[]
+  ): Promise<Map<string, string>> {
+    const known = new Set(prompts.map((p) => p.uuid));
+    const sent = [...tree.nodes.values()].map((n) => n.page).filter((p) => p.meta.state === 'sent' && !p.virtual);
+    const pages = sent.map((p) => {
+      const ref = parseTranscriptRef(p.meta.transcript);
+      return {
+        id: p.id,
+        body: p.body,
+        created: p.meta.created,
+        sentAt: p.meta.sentAt,
+        linked: ref?.sessionId === sessionId ? ref.messageUuid : undefined
+      };
+    });
+    const fresh = linkPrompts(pages, prompts);
+    for (const [id, uuid] of fresh) {
+      await note.update(id, { transcript: formatTranscriptRef(sessionId, uuid) });
+    }
+    const links = new Map<string, string>();
+    for (const page of pages) {
+      const uuid = fresh.get(page.id) ?? (page.linked && known.has(page.linked) ? page.linked : undefined);
+      if (uuid) {
+        links.set(page.id, uuid);
+      }
+    }
+    return links;
   }
 
   /** Splits the current draft's top-level sections or list items into forks, one per item picked. */

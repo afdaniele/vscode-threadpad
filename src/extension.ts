@@ -9,6 +9,7 @@ import { NotesController } from './notesController';
 import { NoteStore } from './noteStore';
 import { NotesViewProvider } from './notesView';
 import { isClaudeTab, TargetResolver } from './targets';
+import { TurnDocuments } from './turnView';
 
 export function activate(context: vscode.ExtensionContext) {
   const claudeConfigDir = () => {
@@ -19,15 +20,18 @@ export function activate(context: vscode.ExtensionContext) {
   const resolver = new TargetResolver(sessions, context.globalStorageUri.fsPath);
   const store = new NoteStore();
   const view = new NotesViewProvider(context.extensionUri);
+  const turns = new TurnDocuments();
   const controller = new NotesController(
     resolver,
     store,
     view,
     new HandoffRegistry(context.workspaceState),
-    claudeConfigDir
+    claudeConfigDir,
+    turns
   );
 
   context.subscriptions.push(
+    turns,
     view,
     controller,
     vscode.window.registerWebviewViewProvider(NotesViewProvider.viewId, view, {
@@ -135,6 +139,7 @@ const PAGE_COMMANDS: [string, string][] = [
   ['splitIntoForks', 'split'],
   ['handOff', 'handOff'],
   ['copyPage', 'copy'],
+  ['showTurn', 'showTurn'],
   ['deletePage', 'delete']
 ];
 

@@ -21,9 +21,9 @@ License: MIT. `media/markdown.css` is from VS Code's markdown preview (MIT, Micr
 
 Repository: https://github.com/afdaniele/vscode-threadpad. Publisher id in `package.json`: `afdaniele`.
 
-## Status (as of 2026-11-27)
+## Status (as of 2026-11-28)
 
-- Implemented, unit tested (57 mocha tests), lint clean, packaged as `threadpad-1.0.0.vsix`, and
+- Implemented, unit tested (67 mocha tests), lint clean, packaged as `threadpad-1.0.0.vsix`, and
   installed locally by the owner. Pages (the tree, graph, forks, handoffs) were added on 2026-11-27 and are
   not released yet (CHANGELOG "Unreleased"); they changed the storage layout without migrating old notes, on
   the owner's request.
@@ -46,6 +46,9 @@ Repository: https://github.com/afdaniele/vscode-threadpad. Publisher id in `pack
   plain text, no `<pasted_content>` wrapper), the page became `sent` ~0.06 s later. So a prompt typed in the
   VS Code panel reaches the mod's `prompt.submit` hook with an origin in `PERSON` (or none); the exact kind was
   not logged.
+- Show a page's turn (2026-11-28, unreleased): unit tested; the preview itself (TextDocumentContentProvider +
+  `markdown.showPreviewToSide`) is not exercised live yet. A first design that scrolled the Claude Code
+  conversation through a Claude Code plugin was built, tested live and dropped; see "Show a page's turn".
 - Not published to any marketplace. `.github/workflows/ci.yml` only lints, tests, packages and uploads the
   `.vsix` as an artifact. Do not add publishing without the owner asking.
 
@@ -85,6 +88,8 @@ src/
   pageNote.ts         PageNote: one note in memory, real pages + in-memory empty drafts, all page writes (no vscode)
   branches.ts         split a draft into fork items: top-level sections or list items (no vscode import)
   handoffs.ts         HandoffRegistry: handoffs waiting for a conversation, in workspaceState (no vscode import)
+  transcriptPrompts.ts PromptIndex: the person's prompts of a transcript; linkPrompts(): sent page -> message (no vscode)
+  turnView.ts         TurnDocuments: read-only `threadpad-turn:` documents shown in the markdown preview
   notesView.ts        NotesViewProvider: the webview view, its HTML and the message protocol
   capture.ts          reads the selection of the focused Claude conversation (via the clipboard) or text editor
   snippets.ts         formats captured text as markdown (quote, fenced code block), appendBlock (no vscode import)
@@ -220,12 +225,12 @@ sentAt: <ISO>
 title: ...                optional, overrides the first line
 from: <note ref>#<pageId>       handoff source (on the first page of the receiving note)
 handoffTo: <note ref>#<pageId>  handoff destination (on the handed-off fork)
+transcript: <sessionId>#<uuid>  the transcript user message a sent page was sent as (written by Show turn)
 ---
 ```
 
-Unknown header keys are kept as they are (`extra`). The key `transcript` is reserved for linking a sent page
-to its user message in the Claude Code transcript (session id + message uuid), for a future "jump to where
-this was sent"; nothing writes it yet. A note ref is the note folder relative to its notes root with `/`
+Unknown header keys are kept as they are (`extra`). `transcript: <sessionId>#<message uuid>` links a sent page
+to its user message in the Claude Code transcript; the `showTurn` action writes it (see "Show a page's turn"). A note ref is the note folder relative to its notes root with `/`
 (`claude/<sessionId>`, `files/src/a.ts.pages`); links are resolved against every root in use.
 
 Tree rules (`pageTree.ts`): a node's continuation is its first non-fork child (by `created`, then id);
@@ -374,8 +379,8 @@ the model carries `sending`. **Cancel send** stops waiting and clears the files;
 took may still go in (it cannot be recalled), and its late `sent` is ignored. Pending notes (no session id
 yet) cannot be sent: the draft is copied with an explanation.
 
-Not done: linking the sent page to its transcript message (`transcript:` header). The "jump to turn" work
-planned a transcript matcher for that; the owner assigned it there. Unverified live: see "Status".
+Linking a sent page to its transcript message (`transcript:` header) is done lazily by **Turn** (see "Show a
+page's turn"), for pages sent with Send and by hand alike. Unverified live: see "Status".
 
 Mod checks (the `claude` on PATH may be older than the VS Code extension's; `validate` and `test` worked
 with 2.1.304): `claude plugin validate claude-plugin`, `claude plugin validate .` (the marketplace),
@@ -383,6 +388,37 @@ with 2.1.304): `claude plugin validate claude-plugin`, `claude plugin validate .
 and `mock.clock`). Type-check: `tsc` with the tsconfig from the header of the types file the
 `plugin-authoring` skill writes (outside the mod folder). The validator requires `$` to be passed only to
 top-level functions. Formatted with the repo's prettier.
+
+### Show a page's turn (`transcriptPrompts.ts`, `turnView.ts`)
+
+The page action `showTurn` (button **Turn**, command `showTurn`; Claude notes of kind `claude` only):
+
+1. `turnSource()` in `pageTree.ts` picks the page whose turn to show: the page itself if `sent`, else (forks
+   and the pages after them in their lane) the nearest `sent` ancestor; none for the main line's drafts. A
+   handed-off fork's landed root is `sent` in its own note, so it shows that conversation's first turn.
+2. `PromptIndex` reads the person's prompts from the transcript (incremental, 8 MB line limit, with each
+   record's byte `offset`): `user` records with `origin.kind: "human"`, or Send's (`origin: {kind: "plugin",
+   name: "threadpad", asUser: true}`, text as a plain string), or no `origin`; not `isMeta`,
+   `isSidechain`, `isCompactSummary`, no `tool_result` block. `linkPrompts()` links every unlinked sent page of
+   the note, in `sentAt` order, to the best prompt not linked yet (`promptScore`: 3 equal, 2 containment, 1
+   word overlap >= 0.8; compared without `<pasted_content …>` tags and with whitespace collapsed; ties:
+   closest to `sentAt`; Send's `sentAt` is ~0.1 s after the transcript timestamp), and the controller writes `transcript:` headers. Existing links are kept while their
+   uuid exists. A page marked sent but never sent as written gets no link and the action says so.
+3. `readTurn()` reads from the prompt's offset to the next prompt's offset: main-line `assistant` records (one
+   content block each) become text blocks and runs of tool names (`replyOfRecords`); thinking is dropped.
+   `turnMarkdown()` renders heading, detail, `## You`, `## Claude`.
+4. `TurnDocuments.show()` stores the markdown under a `threadpad-turn:/<label>.md?<session>/<uuid>`
+   URI (last 20 kept in memory) and runs `markdown.showPreviewToSide` (falls back to the text document). The
+   preview tab is a webview of another type, so the notes view keeps its note.
+
+**Why not scroll the conversation instead** (tried 2026-11-28 with Claude Code 2.1.332, dropped by the
+owner's choice): Claude Code has no command to scroll its view to a message, and VS Code gives no extension a
+way into another's webview. Claude Code mods can call `$.ui.scroll({ to: { requestId } })` from a press on
+their own button. A separate mod (not the Send mod in `claude-plugin/`) that read a request file written by
+the extension and drew a Jump button above the prompt was built and loaded live. Findings: in the `vscode` surface a `UserMessage` row's render `requestId` is
+`u` + the transcript `uuid`; the press counted as person-initiated, but every scroll resolved `{ deny:
+'transcript not scrollable here' }`, so the VS Code surface does not scroll its transcript for mods. None of it was
+committed. If a later Claude Code allows it, the shape was: request file `<root>/claude/.jump/<sessionId>.json`, mod polling it with `$.clock.every`, band on `AbovePrompt`.
 
 ### Re-verifying after a Claude Code update
 
@@ -417,7 +453,7 @@ view title bar (`navigation` group) or its `…` menu (`more` group). Page comma
 keys; `PAGE_COMMANDS` in `extension.ts` maps them to actions): `sendToClaude`, `cancelSend` (Send is also
 `Ctrl/Cmd+Enter` in the webview's editor), `markSent`, `undoSent`, `fork`,
 `splitIntoForks`, `handOff`, `copyPage`, `deletePage`, `previousTurn`, `nextTurn`, `previousSibling`,
-`nextSibling`, `goToDraft`. `addSelection` is in the Claude conversation and editor context
+`nextSibling`, `goToDraft`, `showTurn`. `addSelection` is in the Claude conversation and editor context
 menus and bound to `alt+n` / `cmd+alt+n`; `addSelectionToNewFork` sits next to it in both menus and is bound
 to `shift+alt+n` / `shift+cmd+alt+n` (same `when`).
 
@@ -438,8 +474,10 @@ to `shift+alt+n` / `shift+cmd+alt+n` (same `when`).
 - `npm test` covers `claudeSessions.ts` (matching, incremental reads, partial and huge lines, exclusion,
   fallback, placeholder, lookup by id), `notePaths.ts`, `noteStore.ts` (ordering, deletion when empty, list,
   move, remove, rename), `pages.ts`, `pageTree.ts`, `branches.ts`, `pageNote.ts` (on disk), `handoffs.ts`,
-  `claudeOutbox.ts` (request/ack files, `waitForSend` with a scripted clock), `layoutGraph` and `toggleTask`.
-  Tests use temp dirs under `os.tmpdir()`. The mod has its own tests (`claude plugin test claude-plugin`).
+  `claudeOutbox.ts` (request/ack files, `waitForSend` with a scripted clock), `layoutGraph`, `toggleTask` and
+  `transcriptPrompts.ts` (prompt records incl. Send's, scoring, linking, incremental reads, replies, turn
+  markdown). Tests use temp dirs under `os.tmpdir()`. The mod has its own tests (`claude plugin test
+  claude-plugin`).
 - Headless rendering works in the sandbox with Playwright's `chrome-headless-shell`
   (`~/.cache/ms-playwright/chromium_headless_shell-*/`, run with `HOME` and `--user-data-dir` in a writable
   temp dir and `--no-sandbox`); the system `google-chrome` aborts there.
@@ -464,9 +502,12 @@ to `shift+alt+n` / `shift+cmd+alt+n` (same `when`).
   (cancel the hand-off to fix it).
 - Not done yet (deferred by the owner): moving a page to another parent, forking from older turns,
   marking pages sent automatically from the transcript (pages sent with **Send** are marked by the mod;
-  pasted by hand they are not), jumping to the conversation turn of a page, searching across notes.
+  pasted by hand they are not), searching across notes.
 - Send: a new conversation's first draft cannot be sent (no session id until it has a title); a send in
   flight is forgotten when VS Code reloads (its files stay, and the mod will not send it twice).
+- Show turn previews the turn; it does not scroll the Claude Code conversation (not possible in Claude
+  Code 2.1.332's VS Code view, see "Show a page's turn"). It reads the transcript's file order, so after a
+  rewind the reply shown may mix branches.
 - Notes of files outside VS Code renames/deletes are not moved or cleaned up.
 - Ideas: let Claude Code read/write the conversation note (it is a plain file at a predictable path); a
   command to list/search all notes; per-line or per-symbol notes; showing note presence as a file

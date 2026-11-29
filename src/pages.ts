@@ -39,7 +39,9 @@ export interface PageMeta {
   from?: string;
   /** Link to the page this one was handed off to: `<note ref>#<page id>`. */
   handoffTo?: string;
-  /** Header keys this version does not know (for example a future `transcript`), kept as they are. */
+  /** Where a sent page was sent: `<session id>#<transcript uuid of the user message>`. */
+  transcript?: string;
+  /** Header keys this version does not know, kept as they are. */
   extra?: [string, string][];
 }
 
@@ -52,7 +54,17 @@ export interface Page {
 }
 
 /** Header keys in the order they are written. */
-const KNOWN_KEYS = ['parent', 'fork', 'state', 'created', 'sentAt', 'title', 'from', 'handoffTo'] as const;
+const KNOWN_KEYS = [
+  'parent',
+  'fork',
+  'state',
+  'created',
+  'sentAt',
+  'title',
+  'from',
+  'handoffTo',
+  'transcript'
+] as const;
 type KnownKey = (typeof KNOWN_KEYS)[number];
 
 export type MetaPatch = { [K in Exclude<keyof PageMeta, 'extra'>]?: PageMeta[K] | null };
@@ -103,6 +115,7 @@ export function parsePage(id: string, text: string): Page {
       case 'title':
       case 'from':
       case 'handoffTo':
+      case 'transcript':
         if (value !== '') {
           meta[key as Exclude<KnownKey, 'fork' | 'state'>] = value;
         }
@@ -192,4 +205,14 @@ export function parseLink(link: string): { noteRef: string; pageId: string } | u
     return undefined;
   }
   return { noteRef, pageId };
+}
+
+/** The `transcript` header value: the session and the transcript uuid of the user message. */
+export function formatTranscriptRef(sessionId: string, messageUuid: string): string {
+  return `${sessionId}#${messageUuid}`;
+}
+
+export function parseTranscriptRef(ref: string | undefined): { sessionId: string; messageUuid: string } | undefined {
+  const match = ref ? /^([A-Za-z0-9_-]+)#([A-Za-z0-9_-]+)$/.exec(ref) : null;
+  return match ? { sessionId: match[1], messageUuid: match[2] } : undefined;
 }

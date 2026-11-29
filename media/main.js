@@ -47,6 +47,7 @@ const ACTIONS = [
   ['cancelSend', 'Cancel send', 'Stop waiting for Claude Code; the page stays a draft'],
   ['markSent', null, 'Freeze this page and start the next one', true],
   ['copy', 'Copy', 'Copy this page to the clipboard'],
+  ['showTurn', 'Turn', 'Show the conversation turn: where this page was sent, or where this fork branches off'],
   ['fork', 'Fork', 'Start a sibling branch of the current turn'],
   ['split', 'Split…', 'Turn top-level list items or sections into forks'],
   ['handOff', 'Hand off', 'Copy this fork to start a new conversation with it'],
