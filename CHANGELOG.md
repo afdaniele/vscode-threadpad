@@ -8,6 +8,9 @@
   the page sent once the prompt is in the conversation. Needs the new companion Claude Code mod in
   `claude-plugin/` (install with `/plugin install threadpad --marketplace afdaniele/vscode-threadpad`);
   without it the draft is copied to the clipboard.
+- **See the turn of a page.** **Turn** on a sent page of a Claude Code conversation note (or on a fork: the
+  page it branches off) opens that turn beside the conversation, read from the transcript: your message and
+  Claude's reply. Sent pages remember their message in the new header key `transcript`.
 - **Pages.** Each note is now a tree of pages, one per turn: **Mark sent** freezes the page and starts the next
   draft; **Fork** and **Split…** add sibling branches; forks can be handed off to a new Claude Code
   conversation, which links back to them. A graph at the top of the view shows the pages; buttons, the graph

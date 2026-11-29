@@ -11,13 +11,23 @@ import {
   buildTree,
   canUndoSent,
   forkParent,
+  turnSource,
   mainTip,
   neighbor,
   pageModel,
   planDelete,
   siblingForkParent
 } from '../pageTree';
-import { Page, PageMeta, pageTitle, parseLink, parsePage, serializePage } from '../pages';
+import {
+  formatTranscriptRef,
+  Page,
+  PageMeta,
+  pageTitle,
+  parseLink,
+  parsePage,
+  parseTranscriptRef,
+  serializePage
+} from '../pages';
 
 function page(id: string, meta: Partial<PageMeta> = {}, body = `body of ${id}`): Page {
   return { id, meta: { state: 'draft', ...meta }, body };
@@ -43,7 +53,8 @@ describe('pages', () => {
       'state: handed-off',
       'created: 2026-11-27T14:32:00.000Z',
       'handoffTo: claude/s2#20261127-150000-bbbbbb',
-      'transcript: s1/uuid-1',
+      'transcript: s1#uuid-1',
+      'mood: calm',
       '---',
       '# Title',
       '',
@@ -53,7 +64,8 @@ describe('pages', () => {
     assert.strictEqual(p.meta.parent, '20261127-140100-aaaaaa');
     assert.strictEqual(p.meta.fork, true);
     assert.strictEqual(p.meta.state, 'handed-off');
-    assert.deepStrictEqual(p.meta.extra, [['transcript', 's1/uuid-1']]);
+    assert.strictEqual(p.meta.transcript, 's1#uuid-1');
+    assert.deepStrictEqual(p.meta.extra, [['mood', 'calm']]);
     assert.strictEqual(p.body, '# Title\n\nBody');
     assert.strictEqual(serializePage(p), text);
   });
@@ -76,6 +88,14 @@ describe('pages', () => {
     assert.strictEqual(parseLink('claude/../x#p'), undefined);
     assert.strictEqual(parseLink('#p'), undefined);
     assert.strictEqual(parseLink('claude/s1#'), undefined);
+  });
+
+  it('formats and parses transcript refs', () => {
+    const ref = formatTranscriptRef('47597d8e-6f6d', '7efa6f98-9f3a');
+    assert.strictEqual(ref, '47597d8e-6f6d#7efa6f98-9f3a');
+    assert.deepStrictEqual(parseTranscriptRef(ref), { sessionId: '47597d8e-6f6d', messageUuid: '7efa6f98-9f3a' });
+    assert.strictEqual(parseTranscriptRef('s1/uuid'), undefined);
+    assert.strictEqual(parseTranscriptRef(undefined), undefined);
   });
 });
 
@@ -166,6 +186,20 @@ describe('pageTree', () => {
       pageModel(tree, 'a')!.nodes.map((n) => n.id),
       ['a', 'b', 'c', 'f1', 'f2']
     );
+  });
+
+  it('shows the turn of a sent page itself, and of the sent page a fork branches off', () => {
+    const pages = [...sample(), page('f1b', { parent: 'f1', created: '6' })];
+    const tree = buildTree(pages);
+    assert.strictEqual(turnSource(tree, 'a')?.page.id, 'a');
+    assert.strictEqual(turnSource(tree, 'f1')?.page.id, 'b');
+    assert.strictEqual(turnSource(tree, 'f1b')?.page.id, 'b');
+    assert.strictEqual(turnSource(tree, 'c'), undefined, 'the current draft continues the end of the conversation');
+    assert.strictEqual(turnSource(buildTree([page('r'), page('f', { parent: 'r', fork: true })]), 'f'), undefined);
+    assert.ok(pageModel(tree, 'f1', { conversation: true })!.page.actions.includes('showTurn'));
+    assert.ok(pageModel(tree, 'a', { conversation: true })!.page.actions.includes('showTurn'));
+    assert.ok(!pageModel(tree, 'c', { conversation: true })!.page.actions.includes('showTurn'));
+    assert.ok(!pageModel(tree, 'a')!.page.actions.includes('showTurn'), 'file notes have no conversation');
   });
 
   it('lets the latest sent page go back to draft only while its continuation is empty and alone', () => {

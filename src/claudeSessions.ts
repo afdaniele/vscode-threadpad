@@ -264,10 +264,17 @@ function applyRecord(entry: CacheEntry, line: Buffer): void {
 }
 
 /**
- * Calls `onLine` for each complete line in `[start, end)` of a file and returns the offset just past the
- * last complete line. Lines longer than {@link MAX_TITLE_LINE_BYTES} are skipped.
+ * Calls `onLine` for each complete line in `[start, end)` of a file, with the byte offset where the line
+ * starts, and returns the offset just past the last complete line. Lines longer than `maxLineBytes` are
+ * skipped without being buffered.
  */
-async function readLines(file: string, start: number, end: number, onLine: (line: Buffer) => void): Promise<number> {
+export async function readLines(
+  file: string,
+  start: number,
+  end: number,
+  onLine: (line: Buffer, offset: number) => void,
+  maxLineBytes = MAX_TITLE_LINE_BYTES
+): Promise<number> {
   const handle = await fs.open(file, 'r');
   try {
     const buf = Buffer.alloc(READ_CHUNK_BYTES);
@@ -287,7 +294,7 @@ async function readLines(file: string, start: number, end: number, onLine: (line
         if (nl === -1 || nl >= bytesRead) {
           if (!skipping) {
             pendingBytes += bytesRead - lineStart;
-            if (pendingBytes > MAX_TITLE_LINE_BYTES) {
+            if (pendingBytes > maxLineBytes) {
               skipping = true;
               pending = [];
             } else {
@@ -299,8 +306,8 @@ async function readLines(file: string, start: number, end: number, onLine: (line
         if (!skipping) {
           const part = buf.subarray(lineStart, nl);
           const line = pending.length > 0 ? Buffer.concat([...pending, part]) : part;
-          if (line.length <= MAX_TITLE_LINE_BYTES) {
-            onLine(line);
+          if (line.length <= maxLineBytes) {
+            onLine(line, lastComplete);
           }
         }
         pending = [];

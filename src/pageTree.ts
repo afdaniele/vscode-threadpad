@@ -218,6 +218,7 @@ export type PageAction =
   | 'drop'
   | 'reopen'
   | 'editAnyway'
+  | 'showTurn'
   | 'delete';
 
 export interface PageInfo {
@@ -246,11 +247,38 @@ export function nodeLabel(tree: PageTree, node: TreeNode): string {
   return `Turn ${node.depth + 1}${kind}${position}`;
 }
 
-/** The model of page `id`. `unlocked`: the user chose to edit this sent page anyway. */
+/**
+ * The sent page whose conversation turn "Show turn" shows: the page itself if it was sent, else, for a fork
+ * (and the pages after it in its lane), the sent page it branches off from. Undefined for the main line's
+ * drafts, which continue the end of the conversation, and while nothing above was sent.
+ */
+export function turnSource(tree: PageTree, id: string): TreeNode | undefined {
+  const node = tree.nodes.get(id);
+  if (!node) {
+    return undefined;
+  }
+  if (node.page.meta.state === 'sent') {
+    return node;
+  }
+  if (isOnMainLine(tree, id)) {
+    return undefined;
+  }
+  for (let n = node.parent; n; n = n.parent) {
+    if (n.page.meta.state === 'sent') {
+      return n;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The model of page `id`. `unlocked`: the user chose to edit this sent page anyway. `conversation`: the
+ * note belongs to an identified Claude Code conversation, so its turns can be shown.
+ */
 export function pageModel(
   tree: PageTree,
   id: string,
-  options: { unlocked?: boolean; preferredChild?: string } = {}
+  options: { unlocked?: boolean; preferredChild?: string; conversation?: boolean } = {}
 ): PageModel | undefined {
   const node = tree.nodes.get(id);
   if (!node) {
@@ -308,6 +336,9 @@ export function pageModel(
   }
   if ((state === 'sent' || state === 'handed-off') && !options.unlocked) {
     actions.push('editAnyway');
+  }
+  if (options.conversation && turnSource(tree, id)) {
+    actions.push('showTurn');
   }
   if (!(page.virtual && !page.meta.fork)) {
     actions.push('delete');

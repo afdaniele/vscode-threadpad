@@ -123,6 +123,11 @@
         "title": "Copy Page"
       },
       {
+        "command": "threadpad.showTurn",
+        "category": "Threadpad",
+        "title": "Show This Turn of the Conversation"
+      },
+      {
         "command": "threadpad.deletePage",
         "category": "Threadpad",
         "title": "Delete Page…"
