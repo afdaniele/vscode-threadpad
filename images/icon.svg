@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Threadpad: a draft page beside a sidebar holding the page graph. -->
+  <rect width="128" height="128" rx="24" fill="#1d4ed8"/>
+  <rect x="12" y="14" width="28" height="100" rx="8" fill="#ffffff" fill-opacity="0.18"/>
+  <path d="M26 32V80" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="26" cy="32" r="6" fill="#ffffff"/>
+  <circle cx="26" cy="56" r="6" fill="#ffffff"/>
+  <circle cx="26" cy="80" r="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="4"/>
+  <path d="M54 14H96L116 34V106A8 8 0 0 1 108 114H54A8 8 0 0 1 46 106V22A8 8 0 0 1 54 14Z" fill="#ffffff"/>
+  <path d="M96 14V28A6 6 0 0 0 102 34H116Z" fill="#bfdbfe"/>
+  <g stroke="#93a3b8" stroke-width="6" stroke-linecap="round">
+    <path d="M58 50H90"/>
+    <path d="M58 66H104"/>
+    <path d="M58 82H98"/>
+    <path d="M58 98H84"/>
+  </g>
+</svg>

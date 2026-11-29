@@ -1,0 +1,308 @@
+{
+  "name": "threadpad",
+  "displayName": "Threadpad",
+  "description": "Markdown notes in the sidebar that follow the active file or Claude Code conversation",
+  "version": "1.0.0",
+  "publisher": "afdaniele",
+  "author": {
+    "name": "Andrea F. Daniele",
+    "url": "https://github.com/afdaniele"
+  },
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/afdaniele/vscode-threadpad"
+  },
+  "keywords": [
+    "markdown",
+    "notes",
+    "sidebar",
+    "per-file",
+    "claude",
+    "claude-code",
+    "todo",
+    "checklist"
+  ],
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "type": "webview",
+          "id": "threadpad.view",
+          "name": "Notes"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "threadpad.togglePreview",
+        "category": "Threadpad",
+        "title": "Toggle Preview",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "threadpad.lock",
+        "category": "Threadpad",
+        "title": "Lock to Current Note",
+        "icon": "$(unlock)"
+      },
+      {
+        "command": "threadpad.unlock",
+        "category": "Threadpad",
+        "title": "Unlock (Follow Active Editor)",
+        "icon": "$(lock)"
+      },
+      {
+        "command": "threadpad.openNoteFile",
+        "category": "Threadpad",
+        "title": "Open Note File in Editor",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "threadpad.addSelection",
+        "category": "Threadpad",
+        "title": "Add Selection to Note",
+        "icon": "$(note)"
+      },
+      {
+        "command": "threadpad.addSelectionToNewFork",
+        "category": "Threadpad",
+        "title": "Add Selection to New Fork",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "threadpad.sendToClaude",
+        "category": "Threadpad",
+        "title": "Send Draft to the Claude Code Conversation"
+      },
+      {
+        "command": "threadpad.cancelSend",
+        "category": "Threadpad",
+        "title": "Cancel Sending the Draft"
+      },
+      {
+        "command": "threadpad.markSent",
+        "category": "Threadpad",
+        "title": "Mark Page Sent and Start the Next One"
+      },
+      {
+        "command": "threadpad.undoSent",
+        "category": "Threadpad",
+        "title": "Undo Mark Sent"
+      },
+      {
+        "command": "threadpad.fork",
+        "category": "Threadpad",
+        "title": "Fork from the Latest Sent Page"
+      },
+      {
+        "command": "threadpad.splitIntoForks",
+        "category": "Threadpad",
+        "title": "Split Draft into Forks…"
+      },
+      {
+        "command": "threadpad.handOff",
+        "category": "Threadpad",
+        "title": "Hand Off Fork to a New Conversation"
+      },
+      {
+        "command": "threadpad.copyPage",
+        "category": "Threadpad",
+        "title": "Copy Page"
+      },
+      {
+        "command": "threadpad.deletePage",
+        "category": "Threadpad",
+        "title": "Delete Page…"
+      },
+      {
+        "command": "threadpad.previousTurn",
+        "category": "Threadpad",
+        "title": "Go to Previous Turn"
+      },
+      {
+        "command": "threadpad.nextTurn",
+        "category": "Threadpad",
+        "title": "Go to Next Turn"
+      },
+      {
+        "command": "threadpad.previousSibling",
+        "category": "Threadpad",
+        "title": "Go to Previous Sibling Page"
+      },
+      {
+        "command": "threadpad.nextSibling",
+        "category": "Threadpad",
+        "title": "Go to Next Sibling Page"
+      },
+      {
+        "command": "threadpad.goToDraft",
+        "category": "Threadpad",
+        "title": "Go to Current Draft"
+      },
+      {
+        "command": "threadpad.deleteNote",
+        "category": "Threadpad",
+        "title": "Delete All Pages of This Note…",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "threadpad.revealNotesFolder",
+        "category": "Threadpad",
+        "title": "Reveal Notes Folder"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "threadpad.togglePreview",
+          "group": "navigation@0",
+          "when": "view == threadpad.view"
+        },
+        {
+          "command": "threadpad.lock",
+          "group": "navigation@1",
+          "when": "view == threadpad.view && !threadpad.locked"
+        },
+        {
+          "command": "threadpad.unlock",
+          "group": "navigation@1",
+          "when": "view == threadpad.view && threadpad.locked"
+        },
+        {
+          "command": "threadpad.openNoteFile",
+          "group": "navigation@2",
+          "when": "view == threadpad.view"
+        },
+        {
+          "command": "threadpad.deleteNote",
+          "group": "more@0",
+          "when": "view == threadpad.view"
+        },
+        {
+          "command": "threadpad.revealNotesFolder",
+          "group": "more@1",
+          "when": "view == threadpad.view"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "threadpad.addSelection",
+          "group": "navigation",
+          "when": "webviewId =~ /claudeVSCodePanel/"
+        },
+        {
+          "command": "threadpad.addSelectionToNewFork",
+          "group": "navigation",
+          "when": "webviewId =~ /claudeVSCodePanel/"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "threadpad.addSelection",
+          "group": "9_cutcopypaste@9",
+          "when": "editorHasSelection && resourceScheme == file"
+        },
+        {
+          "command": "threadpad.addSelectionToNewFork",
+          "group": "9_cutcopypaste@10",
+          "when": "editorHasSelection && resourceScheme == file"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "threadpad.addSelection",
+        "key": "alt+n",
+        "mac": "cmd+alt+n",
+        "when": "editorTextFocus && editorHasSelection || activeWebviewPanelId =~ /claudeVSCodePanel/ && !editorTextFocus && !terminalFocus && !focusedView"
+      },
+      {
+        "command": "threadpad.addSelectionToNewFork",
+        "key": "shift+alt+n",
+        "mac": "shift+cmd+alt+n",
+        "when": "editorTextFocus && editorHasSelection || activeWebviewPanelId =~ /claudeVSCodePanel/ && !editorTextFocus && !terminalFocus && !focusedView"
+      }
+    ],
+    "configuration": [
+      {
+        "title": "Threadpad",
+        "properties": {
+          "threadpad.notesDirectory": {
+            "type": "string",
+            "default": ".notes",
+            "markdownDescription": "Where note files are stored. A relative path is resolved against each workspace folder. An absolute path (or one starting with `~`) holds the notes of every workspace, in one subfolder per workspace folder."
+          },
+          "threadpad.claudeCode.enabled": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "Give each Claude Code conversation tab its own note."
+          },
+          "threadpad.claudeCode.configDir": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "Claude Code's config directory, where the session transcripts used to identify conversations are stored. Empty means `$CLAUDE_CONFIG_DIR`, or `~/.claude` when that is unset."
+          },
+          "threadpad.claudeCode.sendMode": {
+            "type": "string",
+            "enum": [
+              "submit",
+              "fill"
+            ],
+            "enumDescriptions": [
+              "Submit the draft as your prompt.",
+              "Put the draft in the conversation's prompt box; you review it and press Enter."
+            ],
+            "default": "submit",
+            "markdownDescription": "What **Send** does with the current draft of a Claude Code conversation note. Either way the page is marked sent once the prompt enters the conversation. Needs the Threadpad mod for Claude Code (see the README)."
+          },
+          "threadpad.leftMargin": {
+            "type": "boolean",
+            "default": false,
+            "description": "Add a left margin to the notes view, to align it with other sidebar content."
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build -- --mode production --devtool hidden-source-map",
+    "build": "webpack",
+    "watch": "webpack --watch",
+    "typecheck": "tsc -p ./ --noEmit",
+    "lint": "eslint src --ext ts",
+    "test": "tsc -p ./ && mocha 'out/test/**/*.test.js'",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.6",
+    "@types/node": "^18.19.0",
+    "@types/vscode": "~1.75.0",
+    "@typescript-eslint/eslint-plugin": "^7.8.0",
+    "@typescript-eslint/parser": "^7.8.0",
+    "@vscode/vsce": "^3.2.1",
+    "dompurify": "^3.1.6",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.1.3",
+    "marked": "12.0.2",
+    "mocha": "^10.4.0",
+    "prettier": "^3.2.5",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.4.5",
+    "webpack": "^5.91.0",
+    "webpack-cli": "^5.1.4"
+  }
+}

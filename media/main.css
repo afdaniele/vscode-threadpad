@@ -1,0 +1,377 @@
+/* Loaded after markdown.css, which sets the body font and the markdown element styles. */
+
+/* ---- base ---- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+/* The view is a column: header, pages, then the editor or preview filling the rest. */
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--vscode-foreground);
+  font-weight: var(--vscode-font-weight);
+  background-color: var(--vscode-sideBar-background);
+}
+
+body > * {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus {
+  outline-color: var(--vscode-focusBorder);
+}
+
+a {
+  color: var(--vscode-textLink-foreground);
+}
+
+a:hover,
+a:active {
+  color: var(--vscode-textLink-activeForeground);
+}
+
+ul,
+ol {
+  padding-left: 20px;
+}
+
+img {
+  height: auto;
+}
+
+body.left-margin #header,
+body.left-margin #pages,
+body.left-margin #render,
+body.left-margin #content,
+body.left-margin #empty {
+  padding-left: 20px;
+}
+
+#header {
+  flex: none;
+  padding: 6px 8px 6px 4px;
+  border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border, transparent));
+}
+
+#title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+#kind,
+#lock {
+  flex: none;
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 5px;
+  border-radius: 7px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+}
+
+#kind.kind-claude,
+#kind.kind-claude-pending {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+#kind.kind-claude-pending {
+  opacity: 0.7;
+}
+
+#lock {
+  background: var(--vscode-inputValidation-warningBackground, var(--vscode-badge-background));
+  color: var(--vscode-foreground);
+}
+
+#title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#detail {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- pages: graph, page bar, actions ---- */
+
+#pages {
+  flex: none;
+  padding: 4px 8px 4px 4px;
+  border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border, transparent));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#graph-wrap {
+  overflow: auto;
+  max-height: 144px;
+  outline: none;
+}
+
+#graph-wrap:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+#graph {
+  display: block;
+}
+
+#graph .edge {
+  fill: none;
+  stroke: var(--vscode-descriptionForeground);
+  stroke-width: 2;
+  opacity: 0.6;
+}
+
+#graph .node,
+#graph .fold {
+  cursor: pointer;
+}
+
+#graph .dot {
+  stroke-width: 2;
+  stroke: var(--vscode-button-background);
+  fill: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+#graph .state-sent .dot {
+  fill: var(--vscode-button-background);
+}
+
+#graph .state-handed-off .dot {
+  stroke: var(--vscode-charts-purple, var(--vscode-button-background));
+  fill: var(--vscode-charts-purple, var(--vscode-button-background));
+}
+
+#graph .state-dropped .dot {
+  stroke: var(--vscode-disabledForeground, var(--vscode-descriptionForeground));
+  fill: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  opacity: 0.6;
+}
+
+#graph .virtual .dot {
+  stroke-dasharray: 3 3;
+}
+
+#graph .ring {
+  fill: none;
+  stroke: var(--vscode-focusBorder, var(--vscode-button-background));
+  stroke-width: 2;
+}
+
+#graph .node:hover .dot {
+  stroke-width: 3;
+}
+
+#graph .fold rect {
+  fill: var(--vscode-badge-background);
+}
+
+#graph .fold text {
+  fill: var(--vscode-badge-foreground);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+#page-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+#page-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#pages button {
+  width: auto;
+  outline-offset: 0 !important;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--vscode-foreground);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+#pages button:hover:not(:disabled) {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+}
+
+#pages button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+#pages button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+#pages button.icon {
+  flex: none;
+  width: 20px;
+  padding: 0;
+  font-size: 10px;
+}
+
+#page-actions,
+#handoffs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#page-actions:empty {
+  display: none;
+}
+
+#pages button.action {
+  padding: 0 6px;
+  border-color: var(--vscode-button-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.35)));
+}
+
+#pages button.action.primary {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  border-color: var(--vscode-button-background);
+}
+
+#pages button.action.primary:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+#page-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 11px;
+}
+
+#pages button.link {
+  padding: 0;
+  color: var(--vscode-textLink-foreground);
+  text-align: left;
+}
+
+#pages button.link:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.waiting {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
+#handoffs {
+  padding: 6px;
+  border-radius: 3px;
+  background: var(--vscode-textBlockQuote-background, rgba(128, 128, 128, 0.1));
+  font-size: 11px;
+}
+
+#handoffs > div {
+  width: 100%;
+}
+
+#content.read-only #text-input {
+  opacity: 0.85;
+}
+
+#main {
+  flex: 1 1 auto;
+  position: relative;
+  min-height: 0;
+}
+
+#content,
+#render,
+#empty {
+  position: absolute;
+  inset: 0;
+}
+
+#render {
+  overflow: auto;
+  padding: 4px 8px 16px 4px;
+}
+
+#empty {
+  padding: 12px 8px;
+  color: var(--vscode-descriptionForeground);
+}
+
+/* The editor: a borderless textarea filling #content, in the editor's font size. */
+#text-input {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 6px 4px;
+  border: 0;
+  outline: none;
+  resize: none;
+  color: var(--vscode-input-foreground);
+  background: transparent;
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-editor-font-size);
+  white-space: pre-wrap;
+}
+
+#text-input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.placeholder {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
+/* Task lists: the checkbox stands in for the bullet. main.js marks them after rendering. */
+#render .tasks {
+  padding-left: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  list-style: none;
+}

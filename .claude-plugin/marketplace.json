@@ -1,0 +1,12 @@
+{
+  "name": "threadpad",
+  "owner": { "name": "Andrea F. Daniele", "url": "https://github.com/afdaniele" },
+  "description": "The Claude Code side of the Threadpad VS Code extension",
+  "plugins": [
+    {
+      "name": "threadpad",
+      "source": "./claude-plugin",
+      "description": "Lets the Threadpad VS Code extension send a note's draft to this conversation"
+    }
+  ]
+}

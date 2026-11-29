@@ -1,0 +1,8 @@
+{
+  "name": "threadpad",
+  "version": "0.1.0",
+  "description": "Lets the Threadpad VS Code extension send a note's draft to this conversation",
+  "author": { "name": "Andrea F. Daniele", "url": "https://github.com/afdaniele" },
+  "repository": "https://github.com/afdaniele/vscode-threadpad",
+  "license": "MIT"
+}
